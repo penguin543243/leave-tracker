@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>精緻版請假管家</title>
+    <title>精緻版請假管家 - 完美終極版</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <style>
         :root {
             --primary-color: #6c5ce7;
@@ -12,6 +13,7 @@
             --card-bg: #ffffff;
             --text-main: #2d3436;
             --danger: #ff7675;
+            --success: #00b894;
         }
 
         body { 
@@ -34,7 +36,6 @@
 
         h2 { text-align: center; color: var(--primary-color); margin-bottom: 25px; font-weight: 700; }
 
-        /* 儀表板區域 */
         .dashboard { 
             display: grid; 
             grid-template-columns: 1fr 1fr; 
@@ -50,18 +51,206 @@
         }
         .stat-card span { display: block; font-size: 28px; font-weight: bold; margin-top: 5px; }
 
-        /* 表單區域 */
         .form-section { 
             background: #f9f9fb; 
             padding: 20px; 
             border-radius: 15px; 
             margin-bottom: 30px; 
         }
-        .grid-inputs { 
-            display: grid; 
-            grid-template-columns: 1fr 1fr; 
-            gap: 10px; 
-            margin-bottom: 15px; 
+
+        label { font-size: 13px; color: #636e72; margin-bottom: 5px; display: block; }
+        
+        #multiDatePicker { 
+            width: 100%; 
+            padding: 12px; 
+            border: 1px solid #dfe6e9; 
+            border-radius: 8px; 
+            box-sizing: border-box;
+            background: white;
+            cursor: pointer;
+            margin-bottom: 15px;
+        }
+
+        select { 
+            width: 100%; 
+            padding: 12px; 
+            border: 1px solid #dfe6e9; 
+            border-radius: 8px; 
+            margin-bottom: 15px;
+        }
+
+        .btn-add { 
+            width: 100%; 
+            background: var(--primary-color); 
+            color: white; 
+            border: none; 
+            padding: 14px; 
+            border-radius: 8px; 
+            font-size: 16px; 
+            cursor: pointer; 
+            font-weight: 600;
+            transition: 0.3s;
+        }
+        .btn-add:hover { background: #5849d4; transform: translateY(-2px); }
+
+        .history-title { font-size: 18px; font-weight: 600; margin-bottom: 15px; color: var(--text-main); }
+        ul { list-style: none; padding: 0; }
+        
+        li { 
+            background: white; 
+            border: 1px solid #f1f2f6;
+            margin-bottom: 10px; 
+            padding: 15px; 
+            border-radius: 12px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+            transition: 0.2s;
+        }
+
+        .left-content { display: flex; align-items: center; gap: 12px; }
+
+        /* 勾選框樣式優化 */
+        .check-container {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            font-size: 14px;
+            color: #636e72;
+        }
+        .check-container input { width: 18px; height: 18px; cursor: pointer; accent-color: var(--success); }
+
+        .date-info { font-weight: 500; }
+        .badge { font-size: 12px; padding: 4px 8px; border-radius: 20px; margin-left: 8px; }
+        .badge-full { background: #ffeaa7; color: #d63031; }
+        .badge-half { background: #fab1a0; color: #e17055; }
+        
+        .submitted { color: #b2bec3; text-decoration: line-through; }
+
+        .del-btn { color: var(--danger); background: none; border: none; cursor: pointer; font-weight: 600; font-size: 13px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>My Leave Tracker</h2>
+
+    <div class="dashboard">
+        <div class="stat-card">累計總天數 <span id="totalDays">0</span></div>
+        <div class="stat-card">請假總次數 <span id="totalCount">0</span></div>
+    </div>
+
+    <div class="form-section">
+        <label>選擇請假日期 (可多選)</label>
+        <input type="text" id="multiDatePicker" placeholder="點擊日曆選擇日期">
+        
+        <label>請假類型</label>
+        <select id="leaveType">
+            <option value="1">全天 (1.0 天)</option>
+            <option value="0.5">半天 (0.5 天)</option>
+        </select>
+        
+        <button class="btn-add" onclick="batchAddLeaves()">確認批次新增</button>
+    </div>
+
+    <div class="history-title">歷史紀錄 (勾選表示已交假信)</div>
+    <ul id="leaveList"></ul>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+    let leaves = JSON.parse(localStorage.getItem('proLeaves')) || [];
+    let picker;
+
+    window.onload = () => {
+        picker = flatpickr("#multiDatePicker", {
+            mode: "multiple",
+            dateFormat: "Y-m-d",
+            conjunction: " , ",
+            locale: { firstDayOfWeek: 1 }
+        });
+        render();
+    };
+
+    function batchAddLeaves() {
+        const selectedDates = picker.selectedDates;
+        const type = parseFloat(document.getElementById('leaveType').value);
+
+        if (selectedDates.length === 0) return alert("請先選擇日期！");
+
+        selectedDates.forEach(dateObj => {
+            const d = dateObj.toLocaleDateString('en-CA'); 
+            if (!leaves.some(l => l.date === d)) {
+                leaves.push({ 
+                    id: Date.now() + Math.random(), 
+                    date: d, 
+                    type: type,
+                    submitted: false // 預設為未交假信
+                });
+            }
+        });
+
+        picker.clear();
+        saveAndRender();
+    }
+
+    // 切換假信交了沒的狀態
+    function toggleStatus(id) {
+        const index = leaves.findIndex(item => item.id === id);
+        if (index !== -1) {
+            leaves[index].submitted = !leaves[index].submitted;
+            saveAndRender();
+        }
+    }
+
+    function deleteLeave(id) {
+        leaves = leaves.filter(item => item.id !== id);
+        saveAndRender();
+    }
+
+    function saveAndRender() {
+        leaves.sort((a, b) => new Date(b.date) - new Date(a.date));
+        localStorage.setItem('proLeaves', JSON.stringify(leaves));
+        render();
+    }
+
+    function render() {
+        const listEl = document.getElementById('leaveList');
+        const totalDaysEl = document.getElementById('totalDays');
+        const totalCountEl = document.getElementById('totalCount');
+        
+        listEl.innerHTML = '';
+        let totalDays = 0;
+
+        leaves.forEach(item => {
+            totalDays += item.type;
+            const badgeClass = item.type === 1 ? 'badge-full' : 'badge-half';
+            const badgeText = item.type === 1 ? '全天' : '半天';
+            const isChecked = item.submitted ? 'checked' : '';
+            const textStyle = item.submitted ? 'submitted' : '';
+            
+            const li = document.createElement('li');
+            li.innerHTML = `
+                <div class="left-content">
+                    <label class="check-container">
+                        <input type="checkbox" ${isChecked} onclick="toggleStatus(${item.id})">
+                    </label>
+                    <div class="date-info ${textStyle}">
+                        <strong>${item.date}</strong> <span class="badge ${badgeClass}">${badgeText}</span>
+                    </div>
+                </div>
+                <button class="del-btn" onclick="deleteLeave(${item.id})">移除</button>
+            `;
+            listEl.appendChild(li);
+        });
+
+        totalDaysEl.innerText = totalDays;
+        totalCountEl.innerText = leaves.length;
+    }
+</script>
+
+</body>
+</html>            margin-bottom: 15px; 
         }
         label { font-size: 13px; color: #636e72; margin-bottom: 5px; display: block; }
         input, select { 
