@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>精緻版請假管家 - 終極統計版</title>
+    <title>精緻版請假管家 - 2026 學期完美版</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <style>
         :root {
@@ -14,7 +14,7 @@
             --text-main: #2d3436;
             --danger: #ff7675;
             --success: #00b894;
-            --accent: #00cec9;
+            --half-day-color: #fab1a0; /* 半天假的標記顏色 */
         }
 
         body { 
@@ -37,7 +37,6 @@
 
         h2 { text-align: center; color: var(--primary-color); margin-bottom: 25px; font-weight: 700; }
 
-        /* 儀表板 */
         .dashboard { 
             display: grid; 
             grid-template-columns: 1fr 1fr; 
@@ -53,7 +52,6 @@
         }
         .stat-card span { display: block; font-size: 24px; font-weight: bold; margin-top: 5px; }
         
-        /* 學期與出席率細項 */
         .sub-stats {
             display: grid;
             grid-template-columns: 1fr 1fr 1fr;
@@ -71,12 +69,12 @@
         }
         .sub-card b { display: block; color: var(--primary-color); font-size: 18px; }
 
-        /* 月曆預覽區域 */
         .calendar-preview {
             margin-bottom: 30px;
             border: 1px solid #eee;
             border-radius: 15px;
             overflow: hidden;
+            background: white;
         }
 
         .form-section { 
@@ -87,14 +85,13 @@
         }
 
         label { font-size: 13px; color: #636e72; margin-bottom: 5px; display: block; }
-        #multiDatePicker { width: 100%; padding: 12px; border: 1px solid #dfe6e9; border-radius: 8px; margin-bottom: 15px; background: #fff; }
+        #multiDatePicker { width: 100%; padding: 12px; border: 1px solid #dfe6e9; border-radius: 8px; margin-bottom: 15px; background: #fff; box-sizing: border-box;}
         
         .btn-add { 
             width: 100%; background: var(--primary-color); color: white; border: none; 
             padding: 14px; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: 600;
         }
 
-        /* 列表 */
         .history-title { font-size: 18px; font-weight: 600; margin-bottom: 15px; }
         ul { list-style: none; padding: 0; }
         li { 
@@ -110,8 +107,13 @@
         .submitted { color: #b2bec3; text-decoration: line-through; }
         .del-btn { color: var(--danger); background: none; border: none; cursor: pointer; font-size: 12px; }
 
-        /* 月曆中請假天的樣式 */
-        .leave-day { background: var(--secondary-color) !important; color: white !important; border-radius: 50% !important; }
+        /* 月曆標記樣式 */
+        .leave-full { background: var(--primary-color) !important; color: white !important; border-radius: 50% !important; }
+        .leave-half { background: var(--half-day-color) !important; color: white !important; border-radius: 50% !important; }
+        
+        /* 月曆圖例 */
+        .legend { display: flex; justify-content: center; gap: 15px; font-size: 12px; color: #636e72; padding: 10px; border-top: 1px solid #eee; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 4px; }
     </style>
 </head>
 <body>
@@ -132,6 +134,10 @@
 
     <div class="calendar-preview">
         <div id="inlineCalendar"></div>
+        <div class="legend">
+            <span><span class="dot" style="background: var(--primary-color);"></span>全天</span>
+            <span><span class="dot" style="background: var(--half-day-color);"></span>半天</span>
+        </div>
     </div>
 
     <div class="form-section">
@@ -158,20 +164,23 @@
     let inlineCalendar;
 
     window.onload = () => {
-        // 輸入用日曆
         inputPicker = flatpickr("#multiDatePicker", {
             mode: "multiple",
             dateFormat: "Y-m-d"
         });
 
-        // 顯示用月曆
         inlineCalendar = flatpickr("#inlineCalendar", {
             inline: true,
             locale: { firstDayOfWeek: 1 },
             onDayCreate: function(dObj, dStr, fp, dayElem) {
                 const dateStr = dayElem.dateObj.toLocaleDateString('en-CA');
-                if (leaves.some(l => l.date === dateStr)) {
-                    dayElem.classList.add("leave-day");
+                const leaveRecord = leaves.find(l => l.date === dateStr);
+                if (leaveRecord) {
+                    if (leaveRecord.type === 1) {
+                        dayElem.classList.add("leave-full");
+                    } else {
+                        dayElem.classList.add("leave-half");
+                    }
                 }
             }
         });
@@ -212,7 +221,7 @@
         leaves.sort((a, b) => new Date(b.date) - new Date(a.date));
         localStorage.setItem('proLeaves', JSON.stringify(leaves));
         render();
-        inlineCalendar.redraw(); // 更新月曆小點
+        inlineCalendar.redraw();
     }
 
     function render() {
@@ -228,15 +237,13 @@
         let term1Days = 0;
         let term2Days = 0;
 
+        // 設定分界點為 2026年1月20日
+        const splitDate = new Date("2026-01-20");
+
         leaves.forEach(item => {
             totalDays += item.type;
             
-            // 學期判定邏輯
             const leaveDate = new Date(item.date);
-            const year = leaveDate.getFullYear();
-            // 判定是否為上學期：月份是1月且日期<=19，或是前一年的日期
-            // 這裡簡單處理：只要是 1/20 以後的都算下學期，之前的算上學期
-            const splitDate = new Date(year, 0, 20); // 1月20日
             if (leaveDate < splitDate) {
                 term1Days += item.type;
             } else {
@@ -266,7 +273,6 @@
         term2El.innerText = term2Days;
         countEl.innerText = leaves.length;
         
-        // 出席率計算: (191 - 請假天數) / 191
         const rate = ((191 - totalDays) / 191 * 100).toFixed(1);
         rateEl.innerText = (rate < 0 ? 0 : rate) + "%";
     }
