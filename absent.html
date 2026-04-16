@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>精緻版請假管家 - 完美終極版</title>
+    <title>精緻版請假管家 - 終極統計版</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <style>
         :root {
@@ -14,6 +14,7 @@
             --text-main: #2d3436;
             --danger: #ff7675;
             --success: #00b894;
+            --accent: #00cec9;
         }
 
         body { 
@@ -27,7 +28,7 @@
 
         .container { 
             width: 100%; 
-            max-width: 600px; 
+            max-width: 650px; 
             background: var(--card-bg); 
             padding: 30px; 
             border-radius: 20px; 
@@ -36,20 +37,47 @@
 
         h2 { text-align: center; color: var(--primary-color); margin-bottom: 25px; font-weight: 700; }
 
+        /* 儀表板 */
         .dashboard { 
             display: grid; 
             grid-template-columns: 1fr 1fr; 
             gap: 15px; 
-            margin-bottom: 30px; 
+            margin-bottom: 15px; 
         }
         .stat-card { 
             background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
             color: white; 
-            padding: 20px; 
+            padding: 15px; 
             border-radius: 15px; 
             text-align: center;
         }
-        .stat-card span { display: block; font-size: 28px; font-weight: bold; margin-top: 5px; }
+        .stat-card span { display: block; font-size: 24px; font-weight: bold; margin-top: 5px; }
+        
+        /* 學期與出席率細項 */
+        .sub-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+        .sub-card {
+            background: #fff;
+            border: 1px solid #dfe6e9;
+            padding: 10px;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 13px;
+            color: #636e72;
+        }
+        .sub-card b { display: block; color: var(--primary-color); font-size: 18px; }
+
+        /* 月曆預覽區域 */
+        .calendar-preview {
+            margin-bottom: 30px;
+            border: 1px solid #eee;
+            border-radius: 15px;
+            overflow: hidden;
+        }
 
         .form-section { 
             background: #f9f9fb; 
@@ -59,75 +87,31 @@
         }
 
         label { font-size: 13px; color: #636e72; margin-bottom: 5px; display: block; }
+        #multiDatePicker { width: 100%; padding: 12px; border: 1px solid #dfe6e9; border-radius: 8px; margin-bottom: 15px; background: #fff; }
         
-        #multiDatePicker { 
-            width: 100%; 
-            padding: 12px; 
-            border: 1px solid #dfe6e9; 
-            border-radius: 8px; 
-            box-sizing: border-box;
-            background: white;
-            cursor: pointer;
-            margin-bottom: 15px;
-        }
-
-        select { 
-            width: 100%; 
-            padding: 12px; 
-            border: 1px solid #dfe6e9; 
-            border-radius: 8px; 
-            margin-bottom: 15px;
-        }
-
         .btn-add { 
-            width: 100%; 
-            background: var(--primary-color); 
-            color: white; 
-            border: none; 
-            padding: 14px; 
-            border-radius: 8px; 
-            font-size: 16px; 
-            cursor: pointer; 
-            font-weight: 600;
-            transition: 0.3s;
+            width: 100%; background: var(--primary-color); color: white; border: none; 
+            padding: 14px; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: 600;
         }
-        .btn-add:hover { background: #5849d4; transform: translateY(-2px); }
 
-        .history-title { font-size: 18px; font-weight: 600; margin-bottom: 15px; color: var(--text-main); }
+        /* 列表 */
+        .history-title { font-size: 18px; font-weight: 600; margin-bottom: 15px; }
         ul { list-style: none; padding: 0; }
-        
         li { 
-            background: white; 
-            border: 1px solid #f1f2f6;
-            margin-bottom: 10px; 
-            padding: 15px; 
-            border-radius: 12px; 
-            display: flex; 
-            justify-content: space-between; 
-            align-items: center;
-            transition: 0.2s;
+            background: white; border: 1px solid #f1f2f6; margin-bottom: 10px; 
+            padding: 12px 15px; border-radius: 12px; display: flex; 
+            justify-content: space-between; align-items: center;
         }
-
-        .left-content { display: flex; align-items: center; gap: 12px; }
-
-        /* 勾選框樣式優化 */
-        .check-container {
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            font-size: 14px;
-            color: #636e72;
-        }
-        .check-container input { width: 18px; height: 18px; cursor: pointer; accent-color: var(--success); }
-
-        .date-info { font-weight: 500; }
-        .badge { font-size: 12px; padding: 4px 8px; border-radius: 20px; margin-left: 8px; }
+        .left-content { display: flex; align-items: center; gap: 10px; }
+        .check-container input { width: 18px; height: 18px; accent-color: var(--success); cursor: pointer; }
+        .badge { font-size: 11px; padding: 3px 8px; border-radius: 20px; margin-left: 5px; }
         .badge-full { background: #ffeaa7; color: #d63031; }
         .badge-half { background: #fab1a0; color: #e17055; }
-        
         .submitted { color: #b2bec3; text-decoration: line-through; }
+        .del-btn { color: var(--danger); background: none; border: none; cursor: pointer; font-size: 12px; }
 
-        .del-btn { color: var(--danger); background: none; border: none; cursor: pointer; font-weight: 600; font-size: 13px; }
+        /* 月曆中請假天的樣式 */
+        .leave-day { background: var(--secondary-color) !important; color: white !important; border-radius: 50% !important; }
     </style>
 </head>
 <body>
@@ -137,64 +121,80 @@
 
     <div class="dashboard">
         <div class="stat-card">累計總天數 <span id="totalDays">0</span></div>
-        <div class="stat-card">請假總次數 <span id="totalCount">0</span></div>
+        <div class="stat-card">預計出席率 <span id="attendanceRate">100%</span></div>
+    </div>
+
+    <div class="sub-stats">
+        <div class="sub-card">上學期天數<b id="term1Days">0</b></div>
+        <div class="sub-card">下學期天數<b id="term2Days">0</b></div>
+        <div class="sub-card">請假總次數<b id="totalCount">0</b></div>
+    </div>
+
+    <div class="calendar-preview">
+        <div id="inlineCalendar"></div>
     </div>
 
     <div class="form-section">
-        <label>選擇請假日期 (可多選)</label>
-        <input type="text" id="multiDatePicker" placeholder="點擊日曆選擇日期">
+        <label>快速新增日期 (可多選)</label>
+        <input type="text" id="multiDatePicker" placeholder="點擊選擇日期">
         
         <label>請假類型</label>
-        <select id="leaveType">
+        <select id="leaveType" style="width:100%; padding:12px; border:1px solid #dfe6e9; border-radius:8px; margin-bottom:15px;">
             <option value="1">全天 (1.0 天)</option>
             <option value="0.5">半天 (0.5 天)</option>
         </select>
         
-        <button class="btn-add" onclick="batchAddLeaves()">確認批次新增</button>
+        <button class="btn-add" onclick="batchAddLeaves()">確認新增紀錄</button>
     </div>
 
-    <div class="history-title">歷史紀錄 (勾選表示已交假信)</div>
+    <div class="history-title">歷史明細</div>
     <ul id="leaveList"></ul>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
     let leaves = JSON.parse(localStorage.getItem('proLeaves')) || [];
-    let picker;
+    let inputPicker;
+    let inlineCalendar;
 
     window.onload = () => {
-        picker = flatpickr("#multiDatePicker", {
+        // 輸入用日曆
+        inputPicker = flatpickr("#multiDatePicker", {
             mode: "multiple",
-            dateFormat: "Y-m-d",
-            conjunction: " , ",
-            locale: { firstDayOfWeek: 1 }
+            dateFormat: "Y-m-d"
         });
+
+        // 顯示用月曆
+        inlineCalendar = flatpickr("#inlineCalendar", {
+            inline: true,
+            locale: { firstDayOfWeek: 1 },
+            onDayCreate: function(dObj, dStr, fp, dayElem) {
+                const dateStr = dayElem.dateObj.toLocaleDateString('en-CA');
+                if (leaves.some(l => l.date === dateStr)) {
+                    dayElem.classList.add("leave-day");
+                }
+            }
+        });
+
         render();
     };
 
     function batchAddLeaves() {
-        const selectedDates = picker.selectedDates;
+        const selectedDates = inputPicker.selectedDates;
         const type = parseFloat(document.getElementById('leaveType').value);
-
-        if (selectedDates.length === 0) return alert("請先選擇日期！");
+        if (selectedDates.length === 0) return;
 
         selectedDates.forEach(dateObj => {
             const d = dateObj.toLocaleDateString('en-CA'); 
             if (!leaves.some(l => l.date === d)) {
-                leaves.push({ 
-                    id: Date.now() + Math.random(), 
-                    date: d, 
-                    type: type,
-                    submitted: false // 預設為未交假信
-                });
+                leaves.push({ id: Date.now() + Math.random(), date: d, type: type, submitted: false });
             }
         });
 
-        picker.clear();
+        inputPicker.clear();
         saveAndRender();
     }
 
-    // 切換假信交了沒的狀態
     function toggleStatus(id) {
         const index = leaves.findIndex(item => item.id === id);
         if (index !== -1) {
@@ -212,29 +212,46 @@
         leaves.sort((a, b) => new Date(b.date) - new Date(a.date));
         localStorage.setItem('proLeaves', JSON.stringify(leaves));
         render();
+        inlineCalendar.redraw(); // 更新月曆小點
     }
 
     function render() {
         const listEl = document.getElementById('leaveList');
         const totalDaysEl = document.getElementById('totalDays');
-        const totalCountEl = document.getElementById('totalCount');
+        const term1El = document.getElementById('term1Days');
+        const term2El = document.getElementById('term2Days');
+        const countEl = document.getElementById('totalCount');
+        const rateEl = document.getElementById('attendanceRate');
         
         listEl.innerHTML = '';
         let totalDays = 0;
+        let term1Days = 0;
+        let term2Days = 0;
 
         leaves.forEach(item => {
             totalDays += item.type;
-            const badgeClass = item.type === 1 ? 'badge-full' : 'badge-half';
-            const badgeText = item.type === 1 ? '全天' : '半天';
+            
+            // 學期判定邏輯
+            const leaveDate = new Date(item.date);
+            const year = leaveDate.getFullYear();
+            // 判定是否為上學期：月份是1月且日期<=19，或是前一年的日期
+            // 這裡簡單處理：只要是 1/20 以後的都算下學期，之前的算上學期
+            const splitDate = new Date(year, 0, 20); // 1月20日
+            if (leaveDate < splitDate) {
+                term1Days += item.type;
+            } else {
+                term2Days += item.type;
+            }
+
             const isChecked = item.submitted ? 'checked' : '';
             const textStyle = item.submitted ? 'submitted' : '';
-            
+            const badgeText = item.type === 1 ? '全天' : '半天';
+            const badgeClass = item.type === 1 ? 'badge-full' : 'badge-half';
+
             const li = document.createElement('li');
             li.innerHTML = `
                 <div class="left-content">
-                    <label class="check-container">
-                        <input type="checkbox" ${isChecked} onclick="toggleStatus(${item.id})">
-                    </label>
+                    <input type="checkbox" ${isChecked} onclick="toggleStatus(${item.id})">
                     <div class="date-info ${textStyle}">
                         <strong>${item.date}</strong> <span class="badge ${badgeClass}">${badgeText}</span>
                     </div>
@@ -245,7 +262,13 @@
         });
 
         totalDaysEl.innerText = totalDays;
-        totalCountEl.innerText = leaves.length;
+        term1El.innerText = term1Days;
+        term2El.innerText = term2Days;
+        countEl.innerText = leaves.length;
+        
+        // 出席率計算: (191 - 請假天數) / 191
+        const rate = ((191 - totalDays) / 191 * 100).toFixed(1);
+        rateEl.innerText = (rate < 0 ? 0 : rate) + "%";
     }
 </script>
 
